@@ -90,11 +90,11 @@
           <!-- Автоматический расчет -->
           <div class="calc" id="calcBox">
             <div class="calc-row">
-              <span>Расход День <span class="calc-coef" id="coefDayHint"></span></span>
+              <span>Расход День</span>
               <b id="calcDiffDay">—</b>
             </div>
             <div class="calc-row">
-              <span>Расход Ночь <span class="calc-coef" id="coefNightHint"></span></span>
+              <span>Расход Ночь</span>
               <b id="calcDiffNight">—</b>
             </div>
             <div class="calc-row calc-total">
@@ -141,20 +141,6 @@
             <label class="field-label" for="setBody">Текст письма <small>(тег {DATE})</small></label>
             <textarea class="input" id="setBody" rows="3"></textarea>
           </div>
-        </div>
-
-        <div class="card">
-          <span class="card-title">Коэффициент трансформации</span>
-          <div class="field">
-            <label class="field-label" for="setFactor">Значение</label>
-            <input class="input" id="setFactor" type="text" inputmode="decimal" autocomplete="off">
-          </div>
-          <label class="switch-row">
-            <span>Применять к обоим тарифам (День и Ночь)<br>
-              <small class="muted">Если выкл. — коэффициент только к дневному тарифу</small>
-            </span>
-            <input type="checkbox" id="setFactorBoth" class="switch">
-          </label>
         </div>
 
         <div class="card">

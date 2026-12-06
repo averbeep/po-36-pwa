@@ -13,8 +13,6 @@ const DEFAULT_SETTINGS = {
   email: '',
   subject: 'Показания счетчиков ПО-36 {DATE}',
   body: 'Направляю показания счетчиков ПО-36 от {DATE}.',
-  factor: 20,
-  factorBoth: false,
   customTemplate: null,      // dataURL своего template.docx
   customTemplateName: '',
 };
@@ -123,23 +121,18 @@ $('btnPrevSave').addEventListener('click', () => {
 });
 
 /* ═══════════ Расчет в реальном времени ═══════════ */
-function calcDiff(curr, prev, factor, applyFactor) {
-  const base = (curr || 0) - (prev || 0);
-  return applyFactor ? base * factor : base;
+/* Расход = новые показания − предыдущие, без коэффициента */
+function calcDiff(curr, prev) {
+  return (curr || 0) - (prev || 0);
 }
 
 function recalc() {
   const currDay = parseNum($('inpDay').value);
   const currNight = parseNum($('inpNight').value);
-  const factor = settings.factor;
-  const both = settings.factorBoth;
-
-  $('coefDayHint').textContent = '×' + fmt(factor);
-  $('coefNightHint').textContent = both ? '×' + fmt(factor) : 'без коэф.';
 
   const hasCurr = isFinite(currDay) || isFinite(currNight);
-  const diffDay = hasCurr ? calcDiff(isFinite(currDay) ? currDay : 0, last.day, factor, true) : null;
-  const diffNight = hasCurr ? calcDiff(isFinite(currNight) ? currNight : 0, last.night, factor, both) : null;
+  const diffDay = hasCurr ? calcDiff(isFinite(currDay) ? currDay : 0, last.day) : null;
+  const diffNight = hasCurr ? calcDiff(isFinite(currNight) ? currNight : 0, last.night) : null;
   const total = (diffDay != null ? diffDay : 0) + (diffNight != null ? diffNight : 0);
 
   $('calcDiffDay').textContent = diffDay != null ? fmt(diffDay) : '—';
@@ -214,7 +207,6 @@ function recordFromForm() {
   }
   const cd = isFinite(currDay) ? currDay : 0;
   const cn = isFinite(currNight) ? currNight : 0;
-  const factor = settings.factor;
   return {
     id: Date.now() + '-' + Math.random().toString(36).slice(2, 8),
     dateISO,
@@ -222,10 +214,8 @@ function recordFromForm() {
     prevNight: last.night != null ? last.night : 0,
     currDay: cd,
     currNight: cn,
-    diffDay: calcDiff(cd, last.day, factor, true),
-    diffNight: calcDiff(cn, last.night, factor, settings.factorBoth),
-    factor,
-    factorBoth: settings.factorBoth,
+    diffDay: calcDiff(cd, last.day),
+    diffNight: calcDiff(cn, last.night),
     createdAt: new Date().toISOString(),
   };
 }
@@ -349,8 +339,6 @@ function applySettingsToForm() {
   $('setEmail').value = settings.email || '';
   $('setSubject').value = settings.subject || '';
   $('setBody').value = settings.body || '';
-  $('setFactor').value = String(settings.factor).replace('.', ',');
-  $('setFactorBoth').checked = !!settings.factorBoth;
   renderTplStatus();
 }
 
@@ -358,16 +346,11 @@ function saveSettingsFromForm() {
   settings.email = $('setEmail').value.trim();
   settings.subject = $('setSubject').value.trim() || DEFAULT_SETTINGS.subject;
   settings.body = $('setBody').value.trim() || DEFAULT_SETTINGS.body;
-  const f = parseNum($('setFactor').value);
-  settings.factor = isFinite(f) && f > 0 ? f : DEFAULT_SETTINGS.factor;
-  settings.factorBoth = $('setFactorBoth').checked;
   save(KEYS.settings, settings);
-  recalc();
 }
 
-['setEmail', 'setSubject', 'setBody', 'setFactor'].forEach(id =>
+['setEmail', 'setSubject', 'setBody'].forEach(id =>
   $(id).addEventListener('input', saveSettingsFromForm));
-$('setFactorBoth').addEventListener('change', saveSettingsFromForm);
 
 /* ── Свой шаблон .docx ── */
 function renderTplStatus() {
