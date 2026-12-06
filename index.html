@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>Учет электроэнергии ПО-36</title>
+
+  <!-- PWA / iOS -->
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#007aff">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="ПО-36">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <div class="app">
+    <header class="nav-top">
+      <h1 id="screenTitle">Показания</h1>
+    </header>
+
+    <main class="content">
+
+      <!-- ═══════════ ЭКРАН 1: ПОКАЗАНИЯ ═══════════ -->
+      <section class="screen active" id="screen-met">
+
+        <!-- Карточка: предыдущие показания -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Предыдущие показания</span>
+            <button class="btn-link" id="btnPrevEdit" type="button">Изменить</button>
+          </div>
+
+          <div class="readings-view" id="prevView">
+            <div class="reading">
+              <span class="reading-label">День</span>
+              <span class="reading-value" id="prevDayView">—</span>
+            </div>
+            <div class="reading">
+              <span class="reading-label">Ночь</span>
+              <span class="reading-value" id="prevNightView">—</span>
+            </div>
+          </div>
+
+          <div class="readings-edit hidden" id="prevEdit">
+            <div class="field">
+              <label class="field-label" for="prevDayInput">День</label>
+              <input class="input" id="prevDayInput" type="text" inputmode="decimal"
+                     autocomplete="off" placeholder="0">
+            </div>
+            <div class="field">
+              <label class="field-label" for="prevNightInput">Ночь</label>
+              <input class="input" id="prevNightInput" type="text" inputmode="decimal"
+                     autocomplete="off" placeholder="0">
+            </div>
+            <div class="btn-row">
+              <button class="btn btn-secondary" id="btnPrevCancel" type="button">Отмена</button>
+              <button class="btn btn-primary" id="btnPrevSave" type="button">Сохранить</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Карточка: новые показания -->
+        <div class="card">
+          <span class="card-title">Новые показания</span>
+
+          <div class="field">
+            <label class="field-label" for="inpDate">Дата снятия показаний</label>
+            <input class="input" id="inpDate" type="date">
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label class="field-label" for="inpDay">День</label>
+              <input class="input" id="inpDay" type="text" inputmode="decimal"
+                     autocomplete="off" placeholder="0">
+            </div>
+            <div class="field">
+              <label class="field-label" for="inpNight">Ночь</label>
+              <input class="input" id="inpNight" type="text" inputmode="decimal"
+                     autocomplete="off" placeholder="0">
+            </div>
+          </div>
+
+          <!-- Автоматический расчет -->
+          <div class="calc" id="calcBox">
+            <div class="calc-row">
+              <span>Расход День <span class="calc-coef" id="coefDayHint"></span></span>
+              <b id="calcDiffDay">—</b>
+            </div>
+            <div class="calc-row">
+              <span>Расход Ночь <span class="calc-coef" id="coefNightHint"></span></span>
+              <b id="calcDiffNight">—</b>
+            </div>
+            <div class="calc-row calc-total">
+              <span>Итого расход</span>
+              <b id="calcTotal">—</b>
+            </div>
+            <div class="warning hidden" id="calcWarning">⚠ Новые показания меньше предыдущих — проверьте ввод</div>
+            <div class="warning hidden" id="prevMissingHint">Предыдущие показания не заданы — расход считается от 0</div>
+          </div>
+        </div>
+
+        <!-- Кнопки действий -->
+        <button class="btn btn-primary btn-big" id="btnShare" type="button">
+          Сформировать и отправить
+        </button>
+        <button class="btn btn-secondary btn-big" id="btnDownload" type="button">
+          Просто скачать .docx
+        </button>
+      </section>
+
+      <!-- ═══════════ ЭКРАН 2: ИСТОРИЯ ═══════════ -->
+      <section class="screen" id="screen-history">
+        <div class="card empty-card hidden" id="historyEmpty">
+          <p class="empty-text">Пока нет переданных показаний.<br>Заполните вкладку «Показания».</p>
+        </div>
+        <div id="historyList"></div>
+      </section>
+
+      <!-- ═══════════ ЭКРАН 3: НАСТРОЙКИ ═══════════ -->
+      <section class="screen" id="screen-settings">
+
+        <div class="card">
+          <span class="card-title">Письмо</span>
+          <div class="field">
+            <label class="field-label" for="setEmail">Email получателя</label>
+            <input class="input" id="setEmail" type="email" inputmode="email"
+                   autocomplete="off" placeholder="example@mail.ru">
+          </div>
+          <div class="field">
+            <label class="field-label" for="setSubject">Тема письма <small>(тег {DATE})</small></label>
+            <input class="input" id="setSubject" type="text" autocomplete="off">
+          </div>
+          <div class="field">
+            <label class="field-label" for="setBody">Текст письма <small>(тег {DATE})</small></label>
+            <textarea class="input" id="setBody" rows="3"></textarea>
+          </div>
+        </div>
+
+        <div class="card">
+          <span class="card-title">Коэффициент трансформации</span>
+          <div class="field">
+            <label class="field-label" for="setFactor">Значение</label>
+            <input class="input" id="setFactor" type="text" inputmode="decimal" autocomplete="off">
+          </div>
+          <label class="switch-row">
+            <span>Применять к обоим тарифам (День и Ночь)<br>
+              <small class="muted">Если выкл. — коэффициент только к дневному тарифу</small>
+            </span>
+            <input type="checkbox" id="setFactorBoth" class="switch">
+          </label>
+        </div>
+
+        <div class="card">
+          <span class="card-title">Шаблон .docx</span>
+          <p class="muted small" id="tplStatus">Используется стандартный template.docx</p>
+          <input type="file" id="inpTemplate" accept=".docx" class="hidden">
+          <div class="btn-row">
+            <button class="btn btn-secondary" id="btnTplUpload" type="button">Загрузить свой .docx</button>
+            <button class="btn btn-secondary hidden" id="btnTplReset" type="button">Вернуть стандартный</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <span class="card-title">Резервная копия</span>
+          <p class="muted small">Экспортируйте базу в JSON периодически — iOS может очищать данные PWA при долгом простое.</p>
+          <div class="btn-row">
+            <button class="btn btn-secondary" id="btnExport" type="button">Экспорт базы (JSON)</button>
+            <button class="btn btn-secondary" id="btnImport" type="button">Импорт базы (JSON)</button>
+            <input type="file" id="inpImport" accept=".json,application/json" class="hidden">
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- ═══════════ TAB BAR ═══════════ -->
+    <nav class="tabbar">
+      <button class="tab active" data-tab="met" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12L13 2z"/>
+        </svg>
+        <span>Показания</span>
+      </button>
+      <button class="tab" data-tab="history" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>
+        </svg>
+        <span>История</span>
+      </button>
+      <button class="tab" data-tab="settings" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3.2"/>
+          <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.08a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55h.08a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.08a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.55 1z"/>
+        </svg>
+        <span>Настройки</span>
+      </button>
+    </nav>
+  </div>
+
+  <div class="toast hidden" id="toast"></div>
+
+  <!-- Библиотеки (CDN) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/docxtemplater/3.67.6/docxtemplater.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/pizzip@3.2.0/dist/pizzip.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
